@@ -23,6 +23,13 @@ public:
     struct InterleaveState { uint32_t blockers = 0; bool calibrated = true; float offset = 0; bool measuring = false; };
     void interleave(const InterleaveState &state) { interleave_ = state; }
     void battery(uint32_t fullSeconds, unsigned learnedPercent) { batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; } // ZT702S.
+    // ZT702S, Settings > Power > Power-on hold: option 0 is the factory bootloader's power-on (about 2 s), the others
+    // stage 0 with the hold of PowerOnMs. Shown as the flash has it; a choice is only recorded (powerOnChosen) and
+    // the controller installs, removes or saves it.
+    static constexpr uint16_t PowerOnMs[] = {0, 0, 100, 250, 500, 1000};
+    static constexpr unsigned PowerOnCount = sizeof PowerOnMs / sizeof *PowerOnMs;
+    void powerOn(unsigned option) { powerOn_ = option < PowerOnCount ? option : 0; }
+    int powerOnChosen() const { return powerOnChosen_; }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -46,6 +53,8 @@ private:
     uint32_t activeRunMode_;
     uint32_t batterySeconds_ = 0;
     unsigned batteryLearned_ = 0;
+    unsigned powerOn_ = 0;
+    int powerOnChosen_ = -1;
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

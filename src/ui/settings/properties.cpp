@@ -76,7 +76,7 @@ PropertyKind SettingsProperties::kind(unsigned row) const {
     case Action::BacklightTimeout: case Action::BacklightIdleLevel: case Action::PowerOffTimeout: case Action::MeasurementWake:
     case Action::GeneratorStartup: case Action::UsbController: case Action::Interleave:
     case Action::AutoKey: case Action::AutoOffset: case Action::ResetHold: case Action::ShortcutHold: case Action::MeterReadingSize: case Action::Language:
-    case Action::MeterContinuityFlash:
+    case Action::MeterContinuityFlash: case Action::PowerOnHold:
         return PropertyKind::Choice;
     case Action::BatteryRunTime: case Action::TooltipCritical: return PropertyKind::Info; // Always on: nothing to choose.
     default: return tooltipRow(entry.action) ? PropertyKind::Choice : PropertyKind::Action;
@@ -95,6 +95,7 @@ unsigned SettingsProperties::options(unsigned row) const {
     case Action::AutoOffset: return 2;
     case Action::MenuContrast: return MenuContrastCount;
     case Action::HoldTime: return Preferences::HoldTimeCount;
+    case Action::PowerOnHold: return PowerOnCount;
     case Action::BatteryDisplay: return 3;
     case Action::RunProfile: return RunModeCount;
     case Action::BufferSize: return scope::RecordBudget::StepCount;
@@ -130,6 +131,7 @@ unsigned SettingsProperties::option(unsigned row) const {
     case Action::MenuLeftKey: return prefs_.menuLeftStep;
     case Action::MenuContrast: return unsigned(prefs_.menuContrast);
     case Action::HoldTime: return prefs_.holdTime;
+    case Action::PowerOnHold: return powerOn_;
     case Action::BatteryDisplay: return prefs_.batteryDisplay;
     case Action::RunProfile: return activeRunMode_ < RunModeCount ? activeRunMode_ : prefs_.scope.runMode;
     case Action::BufferSize: return indexOf(prefs_.scope.recordPoints, scope::RecordBudget::Steps);
@@ -164,6 +166,12 @@ void SettingsProperties::optionName(unsigned row, unsigned index, char *output, 
     case Action::KeepScopeZoom: case Action::InvertScaleKeys: case Action::GeneratorReference: case Action::TooltipUsage: case Action::TooltipUnavailable: case Action::TooltipProgress:
     case Action::TooltipDone: case Action::TooltipAdvisory: text(index ? TextId::On : TextId::Off); break;
     case Action::HoldTime: { static constexpr const char *holds[] = {"0.5 s", "0.75 s", "1 s", "1.5 s", "2 s"}; static_assert(sizeof holds / sizeof *holds == Preferences::HoldTimeCount); std::snprintf(output, capacity, "%s", holds[index % Preferences::HoldTimeCount]); break; }
+    case Action::PowerOnHold: {
+        static constexpr const char *holds[] = {"Factory (2 s)", "Instant", "0.1 s", "0.25 s", "0.5 s", "1 s"};
+        static_assert(sizeof holds / sizeof *holds == PowerOnCount);
+        std::snprintf(output, capacity, "%s", holds[index % PowerOnCount]);
+        break;
+    }
     case Action::RunProfile: {
         const auto &mode = RunModes[index % RunModeCount];
         i18n::format<TextId::RunProfileOption>(output, capacity, i18n::Integer(long(mode.coreHz / 1000000UL)),
@@ -309,6 +317,7 @@ bool SettingsProperties::choose(unsigned row, unsigned index) {
     case Action::MenuLeftKey: prefs_.menuLeftStep = index != 0; break;
     case Action::MenuContrast: prefs_.menuContrast = MenuContrast(index); break;
     case Action::HoldTime: prefs_.holdTime = index; break;
+    case Action::PowerOnHold: powerOnChosen_ = int(index); break;
     case Action::BatteryDisplay: prefs_.batteryDisplay = index; break;
     case Action::RunProfile: prefs_.scope.runMode = index; break;
     case Action::BufferSize: prefs_.scope.recordPoints = scope::RecordBudget::Steps[index]; break;

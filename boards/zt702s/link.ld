@@ -53,6 +53,8 @@ SECTIONS
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding* .text._ZN7openosc9ThemeJson*)
     *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
+    /* The fast power-on installer and the stage 0 it writes: run from Settings only. Its flash writing is .ramfunc. */
+    *bootpatch.c.o(.text* .rodata*) *stage0_image.o(.rodata*)
     . = ALIGN(4);
     _part2_end = .;
   } > FLASH2
@@ -85,7 +87,7 @@ SECTIONS
   } > FLASH1
   .ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) __exidx_end = .; } > FLASH1
   _sidata = LOADADDR(.data);
-  .data : { _sdata = .; *(.data*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH1
+  .data : { _sdata = .; *(.data*) *(.ramfunc*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH1
   .bss (NOLOAD) : { _sbss = .; *(.bss*) *(COMMON) *(.scope_plot .decode_workspace .settings_workspace .scpi_measure .dmm_log) . = ALIGN(8); _ebss = .; } > RAM
   /* What is left is newlib's heap (small: LVGL has its own) below the stack. */
   . = ALIGN(8); end = .; PROVIDE(_end = .);

@@ -128,6 +128,10 @@ private:
     void clearImages(uint32_t now);
 #if OPENOSC_BOARD == 702
     void forgetBattery(uint32_t now) { battery_.forget(); leaveConfirmation(now); }
+    // Settings > Power > Power-on hold (boards/zt702s/src/fast_power_on.cpp): the option the flash has, and a choice.
+    unsigned powerOnOption() const;
+    void powerOnChosen(unsigned option, uint32_t now);
+    bool batteryFit() const;
 #endif
     void closeImages();
     // Settings > Files & USB > Waveforms and Clear waveforms (GitHub #186, captures.cpp): the waveform

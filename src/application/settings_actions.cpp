@@ -30,6 +30,7 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
                      data_.interleaveMeasurement().active()});
 #if OPENOSC_BOARD == 702
     rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent());
+    rows.powerOn(powerOnOption());
 #endif
     return rows;
 }
@@ -82,6 +83,9 @@ void ApplicationController::settingsKeys(uint32_t keys, uint32_t now) {
         calibrationDraft_ = rows.calibration();
         if (settingsMenu_.current().action == ui::SettingsAction::InterleaveOffset) interleaveAction(ui::SettingsAction::InterleaveOffset, now);
         else applySettings(rows.preferences(), now, settingsMenu_.current().action == ui::SettingsAction::RunProfile);
+#if OPENOSC_BOARD == 702
+        if (rows.powerOnChosen() >= 0) powerOnChosen(unsigned(rows.powerOnChosen()), now);
+#endif
         break;
     case Outcome::Stepped: case Outcome::Restored: // A number in progress: brightness previews live, the rest is a draft.
         calibrationDraft_ = rows.calibration(); applySettings(rows.preferences(), now); break;

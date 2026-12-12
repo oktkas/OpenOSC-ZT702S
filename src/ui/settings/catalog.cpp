@@ -108,6 +108,9 @@ constexpr SettingsEntry power[] = {
     {TextId::SettingsAutoPowerOff, Action::PowerOffTimeout},
     {TextId::SettingsWakeOnMeasurement, Action::MeasurementWake}, // GitHub #169: DMM changes, Scope triggers.
     {TextId::SettingsPowerOffHold, Action::HoldTime},
+#if OPENOSC_BOARD == 702
+    {TextId::SettingsPowerOnHold, Action::PowerOnHold},
+#endif
     {TextId::SettingsGeneratorAtStartup, Action::GeneratorStartup},
     {TextId::SettingsGeneratorReference, Action::GeneratorReference}, // GitHub #362: the automatic 1 kHz square.
     {TextId::SettingsBatteryGain, Action::BatteryGain},     // The battery display trim (GitHub #107).

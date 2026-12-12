@@ -58,6 +58,7 @@ factory settings or the calibration; `startup/loader.c` checks every address it 
 | AUTO | Auto setup; hold: zoom and pan | Auto range |
 | HOLD | Run/stop; hold: screenshot to the drive | Hold |
 | REL, hold | Power off (hold time: Settings > Power > Power-off hold, 0.5–2 s) | the same |
+| REL, off | Power on: held about 2 s, or as Settings > Power > Power-on hold sets ([below](#added-in-this-port)) | the same |
 
 In menus, up and down choose a row, right and left raise and lower its value, F4 goes back. OpenOSC's other devices use
 left for back by default; it is the setting Settings > Display > Left key in menus (**Step** here, or Back).
@@ -67,7 +68,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Seven things that OpenOSC does not have (yet):
+Eight things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -101,6 +102,14 @@ Seven things that OpenOSC does not have (yet):
   with a debugger), programming the files back at their addresses restores the bootloader and the
   calibration. Later starts only see that the files are there and write nothing.
   Code: `src/factory_backup.cpp`, run from `src/main.cpp` before USB can reach the disk.
+- **Switching on with a short press.** The factory bootloader needs the power key held about 2 s. Settings > Power >
+  **Power-on hold** hooks a small open boot stage into it, in flash that is empty in the factory layout, and sets how long
+  the key must be held: Instant, 0.1, 0.25, 0.5 or 1 s; released earlier, the meter switches off again. The factory
+  bootloader still does everything else: the USB disk (F1, held as before), Recovery, installing firmware, and every
+  start without the key. **Factory (2 s)** puts its flash back as it came. Installing rewrites one 2 KiB page of the
+  factory bootloader's code, only for the version it knows and not with a low battery; a power loss in those tens of
+  milliseconds would need a debugger to repair. Installing and a short-press start work on one XE-702S (2026-12-12). What it does and why: [BOOTLOADER.md](BOOTLOADER.md).
+  Code: `bootloader/stage0.c`, `drivers/bootpatch.c`.
 - **Backlight supply off when dark, multimeter chip restarted when silent.** Two pins whose purpose was unknown were
   measured: PB11 switches the backlight's supply, PC9 the multimeter chip's ([HARDWARE.md](HARDWARE.md#display)). The
   backlight's supply now goes off whenever the screen is dark (Display > Backlight timeout with idle level 0, power-off) and

@@ -32,18 +32,22 @@ The register-level details are in the drivers: [`drivers/board.h`](drivers/board
 
 - Chip ID 0x70050344, 1024 KiB flash. EOPB0 is 0x00, so the chip runs with 224 KiB of RAM. The stock firmware sets EOPB0 to
   0x00 at start if it is not *(from the stock firmware)*.
-- **Read protection is on** (FAP = 1). Nothing can be read over SWD, and unlocking erases the whole flash, the bootloader and
-  this device's calibration included. A backup can only be made from firmware running on the chip.
+- **Read protection is on** (FAP = 1). Over SWD the flash and the system area cannot be read, and unlocking erases the whole
+  flash, the bootloader and this device's calibration included. A backup can only be made from firmware running on the
+  chip. With read protection on, flash pages 0 and 1 cannot be erased or programmed, also not by firmware. A debugger
+  can read the core, the peripherals and the RAM, but connecting it locks the core up. See
+  [BOOTLOADER.md](BOOTLOADER.md#swd).
 - The 32 kHz oscillator is not used: PC14 and PC15 are ordinary pins.
 
 ### Internal flash
 
 | Address | Content |
 | --- | --- |
-| 0x08000000–0x08000FFF | The bootloader's vector table. Do not write: the device would not start. |
+| 0x08000000–0x08000FFF | The bootloader's vector table (pages 0 and 1, page 1 empty). Cannot be written while read protection is on. |
 | 0x08001000–0x08080FFF | Application, part 1 (the bootloader installs up to 512 KiB here) |
 | 0x08081000–0x080BFFFF | Free in the stock layout; this port puts part 2 of its image here |
-| 0x080C0000–0x080D1FFF | Bootloader (code, its pictures and fonts). Do not write. |
+| 0x080C0000–0x080D17FF | Bootloader (code, its pictures and fonts, up to 0x080D129B). Do not write; the fast power-on rewrites the page 0x080C7800 with one instruction changed ([BOOTLOADER.md](BOOTLOADER.md)). |
+| 0x080D1800–0x080D1FFF | Empty in the stock layout; the fast power-on's stage 0 and hold when installed |
 | 0x080D2000–0x080FEFFF | Free in the stock layout; this port puts part 3 here |
 | 0x080FF000 | Stock settings page |
 | 0x080FF800 | Stock configuration and calibration page. Do not write: it is this device's own. |
@@ -54,14 +58,17 @@ The register-level details are in the drivers: [`drivers/board.h`](drivers/board
   "Artery / AT32 Mass Storage", 16 MiB FAT12 with 4096-byte sectors, label `DISK`. **F2** leaves this mode.
 - Firmware can enter the same mode by writing 0xA8C30052 to 0x20037FD0 and 0x760380DE to 0x20037FD4, then resetting through
   AIRCR. This port does that for "Recovery".
-- On the next start it installs files from the disk's `firmware` folder and deletes each file it has seen, also one it
-  rejected. It accepts only names that `sscanf(name, "ZOYI-702S-FW-V%d.ZTK", &ver)` matches; the number is not compared with
+- While still in this mode, about 3 s after the computer's last write, it installs files from the disk's `firmware` folder
+  and deletes each file it has seen, also one it rejected *(from the stock firmware)*. It accepts only names that `sscanf(name, "ZOYI-702S-FW-V%d.ZTK", &ver)` matches; the number is not compared with
   anything. The file is the `.ZTK` container of [`scripts/bin_to_ztk.py`](../../scripts/bin_to_ztk.py) with the key
   `ZX79AEDK`, at most 256 pages of 2 KiB. The checksum table only covers some values of the reset vector's second byte, so an
   image's reset handler must lie at 0x080011xx.
 - The bootloader writes only part 1 (0x08001000 onwards), as far as the header's length. This port's parts 2 and 3 travel in
   the same file behind it; on the first start after an update, [`startup/loader.c`](startup/loader.c) finds them on the
   storage chip and writes them to their two windows, and nowhere else.
+- The power-on: the bootloader keeps PC14 low for its first second and resets before it starts the application, so the
+  power key has to be held about 2 s. What it does step by step, and the stage 0 that shortens it:
+  [BOOTLOADER.md](BOOTLOADER.md).
 
 ## Power
 
@@ -229,7 +236,7 @@ what it sends and presses its keys.
 
 | Pin | Use |
 | --- | --- |
-| PA13, PA14 | SWDIO, SWCLK, on the pads S (PA14) and D (PA13) beside the battery holder, with G (ground) and V. A user ran an ESP32-C3 module wired that way, and measured 4.15 V on V with the meter on, probably the battery voltage, not 3.3 V *(reported by a user, [#402](https://github.com/bve/OpenOSC/issues/402))*. This port runs the wireless module's UART on PA13/PA14, paced by TMR7 and DMA. |
+| PA13, PA14 | SWDIO, SWCLK, on the pads S (PA14) and D (PA13) beside the battery holder, with G (ground) and V. A user ran an ESP32-C3 module wired that way, and measured 4.15 V on V with the meter on, probably the battery voltage, not 3.3 V *(reported by a user, [#402](https://github.com/bve/OpenOSC/issues/402))*. This port runs the wireless module's UART on PA13/PA14, paced by TMR7 and DMA, only while the module is open; otherwise SWD stays on. An ST-Link on S, D and G reaches the core with read protection on, but the core then locks up ([BOOTLOADER.md](BOOTLOADER.md#swd)). |
 | PC1, PC2, PC3 | Inputs read once at start by the stock firmware, presumably a board variant ID; this device reads 7 without pull *(from the stock firmware)*. Beside the BNC shield are three footprints marked `0`, `1`, `2`, not all of them fitted *(photo)*: perhaps these straps, perhaps the gain select's three lines (PC4, PA3, PA6). |
 | PC10, PC15 | Inputs, read high; no use found |
 | ADC1 channel 16 | The MCU's internal temperature sensor (used for the device temperature in Device info) |
